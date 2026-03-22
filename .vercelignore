@@ -1,0 +1,7 @@
+# Ignore Python backend files from Vercel Serverless Build
+api/**
+app.py
+*.py
+requirements.txt
+venv/**
+data_backup/**

@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StyleFind - AI Fashion Search Demo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .font-display { font-family: 'Playfair Display', serif; }
+        
+        .mesh-bg {
+            background: 
+                radial-gradient(at 40% 20%, hsla(28,100%,74%,0.1) 0px, transparent 50%),
+                radial-gradient(at 80% 0%, hsla(189,100%,56%,0.1) 0px, transparent 50%),
+                radial-gradient(at 0% 50%, hsla(355,100%,93%,0.1) 0px, transparent 50%),
+                radial-gradient(at 80% 50%, hsla(240,100%,96%,0.1) 0px, transparent 50%),
+                radial-gradient(at 0% 100%, hsla(22,100%,77%,0.1) 0px, transparent 50%),
+                #0a0a0f;
+        }
+        
+        .card-hover { transition: all 0.3s ease; }
+        .card-hover:hover { transform: translateY(-4px); box-shadow: 0 20px 40px rgba(0,0,0,0.4); }
+        
+        .gold-gradient {
+            background: linear-gradient(135deg, #d4af37 0%, #f4d03f 50%, #d4af37 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .search-glow:focus {
+            box-shadow: 0 0 30px rgba(212, 175, 55, 0.3);
+        }
+        
+        .fade-in { animation: fadeIn 0.5s ease-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .match-bar {
+            background: linear-gradient(90deg, #d4af37, #f4d03f);
+        }
+    </style>
+</head>
+<body class="mesh-bg min-h-screen text-white">
+    <!-- Header -->
+    <header class="py-6 px-8 flex justify-between items-center border-b border-gray-800">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-full bg-gradient-to-br from-yellow-400 to-yellow-600 flex items-center justify-center">
+                <span class="text-xl">✨</span>
+            </div>
+            <span class="font-display text-2xl font-bold gold-gradient">StyleFind</span>
+        </div>
+        <div class="flex gap-4 text-sm text-gray-400">
+            <span>Powered by Gemini AI</span>
+            <span>•</span>
+            <span>Vector Search</span>
+        </div>
+    </header>
+
+    <!-- Hero -->
+    <section class="max-w-4xl mx-auto px-8 py-16 text-center">
+        <h1 class="font-display text-5xl md:text-6xl font-bold mb-6 fade-in">
+            Find Your Perfect <span class="gold-gradient">Style</span>
+        </h1>
+        <p class="text-xl text-gray-400 mb-10 fade-in">
+            Describe what you're looking for in natural language.<br>
+            Our AI understands your style beyond keywords.
+        </p>
+        
+        <!-- Search Box -->
+        <div class="bg-gray-900/80 backdrop-blur-xl rounded-2xl border border-gray-700 p-6 md:p-8 max-w-2xl mx-auto fade-in">
+            <textarea 
+                id="searchInput"
+                placeholder="e.g. Something elegant for a summer wedding, light fabric, not too heavy..."
+                class="w-full h-28 bg-gray-800 border border-gray-600 rounded-xl p-4 text-white placeholder-gray-500 focus:border-yellow-400 focus:outline-none search-glow transition-all resize-none text-lg"
+            ></textarea>
+            
+            <!-- Filters -->
+            <div class="flex flex-wrap gap-4 mt-4 justify-center">
+                <select id="categoryFilter" class="bg-gray-800 border border-gray-600 rounded-lg px-4 py-2 text-white focus:border-yellow-400 focus:outline-none">
+                    <option value="">All Categories</option>
+                    <option value="saree">Saree</option>
+                    <option value="kurti">Kurti</option>
+                    <option value="lehenga">Lehenga</option>
+                    <option value="salwar_suit">Salwar Suit</option>
+                    <option value="gown">Gown</option>
+                    <option value="dupatta">Dupatta</option>
+                </select>
+                
+                <select id="occasionFilter" class="bg-gray-800 border border-gray-600 rounded-lg px-4 py-2 text-white focus:border-yellow-400 focus:outline-none">
+                    <option value="">All Occasions</option>
+                    <option value="wedding">Wedding</option>
+                    <option value="party">Party</option>
+                    <option value="festival">Festival</option>
+                    <option value="office">Office</option>
+                    <option value="casual">Casual</option>
+                </select>
+                
+                <div class="flex items-center gap-2">
+                    <span class="text-gray-400 text-sm">Budget:</span>
+                    <input type="range" id="priceFilter" min="500" max="40000" value="40000" class="w-32 accent-yellow-400">
+                    <span id="priceDisplay" class="text-yellow-400 font-medium">₹40,000</span>
+                </div>
+            </div>
+            
+            <button onclick="search()" class="w-full mt-6 py-4 bg-gradient-to-r from-yellow-500 to-yellow-400 text-gray-900 font-semibold text-lg rounded-xl hover:from-yellow-400 hover:to-yellow-300 transition-all">
+                Search with AI →
+            </button>
+        </div>
+    </section>
+
+    <!-- Demo Queries -->
+    <section class="max-w-4xl mx-auto px-8 mb-12">
+        <p class="text-center text-gray-500 mb-4">Try these:</p>
+        <div class="flex flex-wrap justify-center gap-3">
+            <button onclick="quickSearch('red silk lehenga for wedding')" class="px-4 py-2 bg-gray-800 rounded-full text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-all">🎊 Red silk lehenga for wedding</button>
+            <button onclick="quickSearch('casual kurti for office')" class="px-4 py-2 bg-gray-800 rounded-full text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-all">👔 Casual kurti for office</button>
+            <button onclick="quickSearch('party wear gown elegant')" class="px-4 py-2 bg-gray-800 rounded-full text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-all">💃 Party wear gown elegant</button>
+            <button onclick="quickSearch('festival wear saree bright colors')" class="px-4 py-2 bg-gray-800 rounded-full text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-all">🪔 Festival wear saree</button>
+        </div>
+    </section>
+
+    <!-- Results -->
+    <section id="results" class="max-w-6xl mx-auto px-8 py-12 hidden">
+        <div class="flex items-center justify-between mb-8">
+            <div>
+                <h2 id="resultsTitle" class="text-2xl font-bold">Found 6 matches</h2>
+                <p id="resultsQuery" class="text-gray-400">"red silk lehenga for wedding"</p>
+            </div>
+            <button onclick="clearSearch()" class="text-yellow-400 hover:text-yellow-300">← Search Again</button>
+        </div>
+        
+        <div id="resultsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <!-- Results will be populated here -->
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="border-t border-gray-800 py-8 text-center text-gray-500 text-sm mt-20">
+        <p>StyleFind Demo - AI-Powered Fashion Search Engine</p>
+        <p class="mt-2">Using Gemini Embeddings for semantic search</p>
+    </footer>
+
+    <script>
+        // Demo data - pre-embedded products for offline demo
+        const products = [
+            { id: 1, name: "Royal Velvet Lehenga Red", category: "lehenga", color: "red", fabric: "velvet", occasion: "wedding", price_inr: 24500, description: "Luxurious red velvet lehenga with gold embroidery", image_url: "https://images.unsplash.com/photo-1617127365659-c47fa864d8bc?w=400" },
+            { id: 2, name: "Banarasi Silk Saree Maroon", category: "saree", color: "maroon", fabric: "banarasi silk", occasion: "wedding", price_inr: 15999, description: "Traditional Banarasi silk with gold zari work", image_url: "https://images.unsplash.com/photo-1610030469983-98e550d6193c?w=400" },
+            { id: 3, name: "Georgette Anarkali Kurti Pink", category: "kurti", color: "pink", fabric: "georgette", occasion: "party", price_inr: 2499, description: "Flowing Anarkali with delicate embroidery", image_url: "https://images.unsplash.com/photo-1594938298603-c8148c4dae35?w=400" },
+            { id: 4, name: "Sequin Gown Black", category: "gown", color: "black", fabric: "sequin", occasion: "party", price_inr: 8999, description: "Stunning black sequin gown for cocktail parties", image_url: "https://images.unsplash.com/photo-1595777457583-95e059d581b8?w=400" },
+            { id: 5, name: "Cotton Kurti White Blue", category: "kurti", color: "white", fabric: "cotton", occasion: "office", price_inr: 1299, description: "Comfortable cotton kurti for office wear", image_url: "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?w=400" },
+            { id: 6, name: "Chiffon Saree Red Gold", category: "saree", color: "red", fabric: "chiffon", occasion: "festival", price_inr: 3499, description: "Elegant red chiffon with golden border", image_url: "https://images.unsplash.com/photo-1595039838779-f3780873afdd?w=400" },
+            { id: 7, name: "Bridal Lehenga Orange", category: "lehenga", color: "orange", fabric: "silk", occasion: "wedding", price_inr: 35000, description: "Traditional orange silk bridal lehenga", image_url: "https://images.unsplash.com/photo-1583846783214-2f0ff6f2b331?w=400" },
+            { id: 8, name: "Patiala Suit Maroon", category: "salwar_suit", color: "maroon", fabric: "silk", occasion: "party", price_inr: 5999, description: "Traditional Patiala suit with golden work", image_url: "https://images.unsplash.com/photo-1598556776374-0efc720a13ce?w=400" },
+            { id: 9, name: "Designer Gown Emerald", category: "gown", color: "green", fabric: "satin", occasion: "party", price_inr: 7999, description: "Elegant emerald green satin gown", image_url: "https://images.unsplash.com/photo-1566174053879-31528523f8ae?w=400" },
+            { id: 10, name: "Kanjivaram Silk Saree Green", category: "saree", color: "green", fabric: "kanjivaram silk", occasion: "wedding", price_inr: 24999, description: "Exquisite Kanjivaram with traditional motifs", image_url: "https://images.unsplash.com/photo-1509631179647-0177331693ae?w=400" },
+            { id: 11, name: "Straight Cut Kurti Black", category: "kurti", color: "black", fabric: "cotton", occasion: "office", price_inr: 1299, description: "Professional black kurti for corporate", image_url: "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=400" },
+            { id: 12, name: "Floral Maxi Gown Blue", category: "gown", color: "blue", fabric: "cotton", occasion: "casual", price_inr: 2499, description: "Beautiful floral print maxi for casual outings", image_url: "https://images.unsplash.com/photo-1529139574466-a302c27e3844?w=400" },
+        ];
+
+        // Simulated semantic search (keyword + category matching for demo)
+        function searchProducts(query, category, occasion, maxPrice) {
+            query = query.toLowerCase();
+            
+            return products
+                .map(p => {
+                    let score = 0;
+                    
+                    // Category match
+                    if (category && p.category === category) score += 30;
+                    
+                    // Occasion match
+                    if (occasion && p.occasion === occasion) score += 20;
+                    
+                    // Price filter
+                    if (p.price_inr > maxPrice) return null;
+                    
+                    // Keyword matching
+                    const text = `${p.name} ${p.description} ${p.color} ${p.fabric} ${p.occasion}`.toLowerCase();
+                    
+                    if (query.includes('wedding') && p.occasion === 'wedding') score += 25;
+                    if (query.includes('party') && p.occasion === 'party') score += 25;
+                    if (query.includes('office') && p.occasion === 'office') score += 25;
+                    if (query.includes('casual') && p.occasion === 'casual') score += 25;
+                    if (query.includes('festival') && p.occasion === 'festival') score += 25;
+                    
+                    if (query.includes('red') && p.color === 'red') score += 15;
+                    if (query.includes('pink') && p.color === 'pink') score += 15;
+                    if (query.includes('green') && p.color === 'green') score += 15;
+                    if (query.includes('black') && p.color === 'black') score += 15;
+                    if (query.includes('white') && p.color === 'white') score += 15;
+                    if (query.includes('blue') && p.color === 'blue') score += 15;
+                    
+                    if (query.includes('silk') && p.fabric.includes('silk')) score += 20;
+                    if (query.includes('cotton') && p.fabric === 'cotton') score += 20;
+                    if (query.includes('velvet') && p.fabric === 'velvet') score += 20;
+                    if (query.includes('georgette') && p.fabric === 'georgette') score += 20;
+                    if (query.includes('lehenga') && p.category === 'lehenga') score += 25;
+                    if (query.includes('saree') && p.category === 'saree') score += 25;
+                    if (query.includes('kurti') && p.category === 'kurti') score += 25;
+                    if (query.includes('gown') && p.category === 'gown') score += 25;
+                    
+                    // General keyword boost
+                    if (query.includes('elegant') || query.includes('beautiful') || query.includes('designer')) score += 10;
+                    
+                    p.matchScore = Math.min(score, 100);
+                    return p;
+                })
+                .filter(p => p && p.matchScore > 0)
+                .sort((a, b) => b.matchScore - a.matchScore)
+                .slice(0, 12);
+        }
+
+        function search() {
+            const query = document.getElementById('searchInput').value;
+            const category = document.getElementById('categoryFilter').value;
+            const occasion = document.getElementById('occasionFilter').value;
+            const maxPrice = parseInt(document.getElementById('priceFilter').value);
+            
+            if (!query.trim()) {
+                alert('Please enter a search query');
+                return;
+            }
+            
+            const results = searchProducts(query, category, occasion, maxPrice);
+            
+            // Update UI
+            document.getElementById('results').classList.remove('hidden');
+            document.getElementById('resultsTitle').textContent = `Found ${results.length} matches`;
+            document.getElementById('resultsQuery').textContent = `"${query}"`;
+            
+            const grid = document.getElementById('resultsGrid');
+            grid.innerHTML = results.map((p, i) => `
+                <div class="bg-gray-900 rounded-xl border border-gray-700 overflow-hidden card-hover fade-in" style="animation-delay: ${i * 0.1}s">
+                    <div class="h-48 bg-gray-800 relative overflow-hidden">
+                        <img src="${p.image_url}" alt="${p.name}" class="w-full h-full object-cover">
+                        <div class="absolute top-3 right-3">
+                            <span class="px-2 py-1 text-xs bg-yellow-400/20 text-yellow-400 rounded-full border border-yellow-400/30">${p.category}</span>
+                        </div>
+                    </div>
+                    <div class="p-4">
+                        <div class="flex gap-2 mb-2">
+                            <span class="px-2 py-1 text-xs bg-orange-500/20 text-orange-400 rounded-full">${p.occasion}</span>
+                            <span class="px-2 py-1 text-xs bg-blue-500/20 text-blue-400 rounded-full">${p.fabric}</span>
+                        </div>
+                        <h3 class="font-semibold text-white mb-2">${p.name}</h3>
+                        <div class="mb-3">
+                            <div class="h-2 bg-gray-700 rounded-full overflow-hidden">
+                                <div class="h-full match-bar" style="width: ${p.matchScore}%"></div>
+                            </div>
+                            <p class="text-yellow-400 text-sm mt-1">${p.matchScore}% match</p>
+                        </div>
+                        <p class="text-yellow-400 text-2xl font-bold mb-2">₹${p.price_inr.toLocaleString()}</p>
+                        <p class="text-gray-400 text-sm mb-4 line-clamp-2">${p.description}</p>
+                        <a href="#" class="block w-full py-2 bg-yellow-500 text-gray-900 text-center rounded-lg font-medium hover:bg-yellow-400 transition-colors">
+                            View on Myntra →
+                        </a>
+                    </div>
+                </div>
+            `).join('');
+            
+            // Scroll to results
+            document.getElementById('results').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function quickSearch(text) {
+            document.getElementById('searchInput').value = text;
+            search();
+        }
+
+        function clearSearch() {
+            document.getElementById('searchInput').value = '';
+            document.getElementById('results').classList.add('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Price filter display
+        document.getElementById('priceFilter').addEventListener('input', function() {
+            document.getElementById('priceDisplay').textContent = '₹' + parseInt(this.value).toLocaleString();
+        });
+
+        // Enter key search
+        document.getElementById('searchInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') search();
+        });
+    </script>
+</body>
+</html>
